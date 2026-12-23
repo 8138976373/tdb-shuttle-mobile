@@ -1,0 +1,37 @@
+name: tdb_shuttle_mobile
+description: "TDB Shuttle Mobile — Clean Architecture + BLoC Flutter application."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.7.0
+
+dependencies:
+  bloc: ^9.0.0
+  connectivity_plus: ^6.1.3
+  cupertino_icons: ^1.0.8
+  dio: ^5.8.0+1
+  equatable: ^2.0.7
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.1.0
+  flutter_localizations:
+    sdk: flutter
+  flutter_secure_storage: ^9.2.4
+  get_it: ^8.0.3
+  go_router: ^14.8.1
+  intl: any
+
+dev_dependencies:
+  bloc_test: ^10.0.0
+  flutter_test:
+    sdk: flutter
+  mocktail: ^1.0.4
+  very_good_analysis: ^7.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+  assets:
+    - assets/config/app_config.json

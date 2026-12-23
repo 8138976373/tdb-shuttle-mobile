@@ -1,0 +1,6 @@
+{
+  "appName": "TDB Shuttle",
+  "apiBaseUrl": "https://api.tdbshuttle.local/api/v1",
+  "useMockApi": true,
+  "defaultLocale": "en"
+}
