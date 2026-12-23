@@ -22,6 +22,7 @@ class TdbShuttleApp extends StatelessWidget {
           return BlocBuilder<LocaleCubit, Locale>(
             builder: (context, locale) {
               return MaterialApp.router(
+                restorationScopeId: 'tdb_shuttle_app',
                 debugShowCheckedModeBanner: false,
                 title: AppConstants.appName,
                 theme: AppTheme.light,

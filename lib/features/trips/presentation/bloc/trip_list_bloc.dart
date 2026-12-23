@@ -1,12 +1,31 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:tdb_shuttle_mobile/core/bloc/base_status.dart';
+import 'package:tdb_shuttle_mobile/core/constants/storage_keys.dart';
+import 'package:tdb_shuttle_mobile/core/router/deep_link_parser.dart';
+import 'package:tdb_shuttle_mobile/core/storage/secure_local_storage.dart';
 import 'package:tdb_shuttle_mobile/core/usecases/usecase.dart';
 import 'package:tdb_shuttle_mobile/core/utils/date_time_util.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/entities/shuttle_route.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/entities/trip.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/usecases/get_routes_usecase.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/usecases/get_trips_usecase.dart';
+
+/// Immutable `(routeId, date)` snapshot used for selection back-navigation
+/// and state restoration.
+class TripSelection extends Equatable {
+  const TripSelection({
+    required this.routeId,
+    required this.date,
+  });
+
+  final String routeId;
+  final DateTime date;
+
+  @override
+  List<Object?> get props => <Object?>[routeId, date];
+}
 
 sealed class TripListEvent extends Equatable {
   const TripListEvent();
@@ -16,7 +35,21 @@ sealed class TripListEvent extends Equatable {
 }
 
 final class TripListStarted extends TripListEvent {
-  const TripListStarted();
+  const TripListStarted({this.deepLink});
+
+  final TripDeepLinkTarget? deepLink;
+
+  @override
+  List<Object?> get props => <Object?>[deepLink];
+}
+
+final class TripDeepLinkOpened extends TripListEvent {
+  const TripDeepLinkOpened(this.target);
+
+  final TripDeepLinkTarget target;
+
+  @override
+  List<Object?> get props => <Object?>[target];
 }
 
 final class TripRouteSelected extends TripListEvent {
@@ -33,6 +66,10 @@ final class TripDateSelected extends TripListEvent {
 
   @override
   List<Object?> get props => <Object?>[date];
+}
+
+final class TripPreviousSelectionRequested extends TripListEvent {
+  const TripPreviousSelectionRequested();
 }
 
 final class TripListNextPageRequested extends TripListEvent {
@@ -58,6 +95,7 @@ class TripListState extends Equatable {
     this.routes = const <ShuttleRoute>[],
     this.selectedRouteId,
     this.trips = const <Trip>[],
+    this.selectionHistory = const <TripSelection>[],
     this.currentPage = 1,
     this.totalTrips = 0,
     this.hasNextPage = false,
@@ -71,12 +109,15 @@ class TripListState extends Equatable {
   final String? selectedRouteId;
   final DateTime selectedDate;
   final List<Trip> trips;
+  final List<TripSelection> selectionHistory;
   final int currentPage;
   final int totalTrips;
   final bool hasNextPage;
   final bool isLoadingMore;
   final String? loadMoreError;
   final String? errorMessage;
+
+  bool get canGoBackSelection => selectionHistory.isNotEmpty;
 
   ShuttleRoute? get selectedRoute {
     for (final route in routes) {
@@ -93,6 +134,7 @@ class TripListState extends Equatable {
     String? selectedRouteId,
     DateTime? selectedDate,
     List<Trip>? trips,
+    List<TripSelection>? selectionHistory,
     int? currentPage,
     int? totalTrips,
     bool? hasNextPage,
@@ -108,6 +150,7 @@ class TripListState extends Equatable {
       selectedRouteId: selectedRouteId ?? this.selectedRouteId,
       selectedDate: selectedDate ?? this.selectedDate,
       trips: trips ?? this.trips,
+      selectionHistory: selectionHistory ?? this.selectionHistory,
       currentPage: currentPage ?? this.currentPage,
       totalTrips: totalTrips ?? this.totalTrips,
       hasNextPage: hasNextPage ?? this.hasNextPage,
@@ -126,6 +169,7 @@ class TripListState extends Equatable {
     selectedRouteId,
     selectedDate,
     trips,
+    selectionHistory,
     currentPage,
     totalTrips,
     hasNextPage,
@@ -139,18 +183,23 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
   TripListBloc({
     required GetRoutesUseCase getRoutes,
     required GetTripsUseCase getTrips,
+    SecureLocalStorage? storage,
     DateTime? initialDate,
     this.perPage = 5,
   }) : _getRoutes = getRoutes,
        _getTrips = getTrips,
+       _storage = storage,
        super(
-         TripListState(
-           selectedDate: DateTimeUtil.dateOnly(initialDate ?? DateTime.now()),
+         _buildInitialState(
+           storage: storage,
+           fallbackDate: initialDate ?? DateTime.now(),
          ),
        ) {
     on<TripListStarted>(_onStarted);
+    on<TripDeepLinkOpened>(_onDeepLinkOpened);
     on<TripRouteSelected>(_onRouteSelected);
     on<TripDateSelected>(_onDateSelected);
+    on<TripPreviousSelectionRequested>(_onPreviousSelectionRequested);
     on<TripListNextPageRequested>(_onNextPageRequested);
     on<TripListRetryRequested>(_onRetryRequested);
     on<TripUpdatedAfterBooking>(_onTripUpdatedAfterBooking);
@@ -158,21 +207,68 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
 
   final GetRoutesUseCase _getRoutes;
   final GetTripsUseCase _getTrips;
+  final SecureLocalStorage? _storage;
   final int perPage;
+
+  /// Monotonic request generation token ensuring slow responses for an earlier
+  /// route/date selection never overwrite a newer selection ("latest-wins").
+  int _activeRequestId = 0;
+
+  static TripListState _buildInitialState({
+    required SecureLocalStorage? storage,
+    required DateTime fallbackDate,
+  }) {
+    final savedRoute = DeepLinkParser.normalizeRouteCode(
+      storage?.getCachedString(StorageKeys.selectedRouteId),
+    );
+    final savedDate = DeepLinkParser.parseIsoDate(
+      storage?.getCachedString(StorageKeys.selectedDateIso),
+    );
+    return TripListState(
+      selectedRouteId: savedRoute,
+      selectedDate: DateTimeUtil.dateOnly(savedDate ?? fallbackDate),
+    );
+  }
 
   Future<void> _onStarted(
     TripListStarted event,
     Emitter<TripListState> emit,
   ) async {
+    final requestId = ++_activeRequestId;
+
+    // Read persisted state from SecureLocalStorage if not already in sync cache.
+    final persistedRoute = DeepLinkParser.normalizeRouteCode(
+      await _storage?.readString(StorageKeys.selectedRouteId),
+    );
+    final persistedDate = DeepLinkParser.parseIsoDate(
+      await _storage?.readString(StorageKeys.selectedDateIso),
+    );
+
+    if (requestId != _activeRequestId) {
+      return;
+    }
+
+    final targetRouteId =
+        event.deepLink?.routeId ?? state.selectedRouteId ?? persistedRoute;
+    final targetDate = DateTimeUtil.dateOnly(
+      event.deepLink?.date ?? persistedDate ?? state.selectedDate,
+    );
+
     emit(
       state.copyWith(
+        selectedRouteId: targetRouteId,
+        selectedDate: targetDate,
         status: LoadStatus.loading,
         isLoadingMore: false,
         clearError: true,
         clearLoadMoreError: true,
       ),
     );
+
     final routesResult = await _getRoutes(const NoParams());
+    if (requestId != _activeRequestId) {
+      return;
+    }
 
     await routesResult.when(
       onFailure: (failure) async {
@@ -184,16 +280,14 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
         );
       },
       onSuccess: (routes) async {
-        final chosenRouteId =
-            state.selectedRouteId ??
-            (routes.isNotEmpty ? routes.first.id : null);
+        final matchedRoute = _resolveValidRouteId(routes, targetRouteId);
         emit(
           state.copyWith(
             routes: routes,
-            selectedRouteId: chosenRouteId,
+            selectedRouteId: matchedRoute,
           ),
         );
-        if (chosenRouteId == null) {
+        if (matchedRoute == null) {
           emit(
             state.copyWith(
               status: LoadStatus.success,
@@ -204,12 +298,42 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
           );
           return;
         }
+        await _persistSelection(matchedRoute, targetDate);
         await _fetchFirstPage(
           emit,
-          routeId: chosenRouteId,
-          date: state.selectedDate,
+          requestId: requestId,
+          routeId: matchedRoute,
+          date: targetDate,
         );
       },
+    );
+  }
+
+  Future<void> _onDeepLinkOpened(
+    TripDeepLinkOpened event,
+    Emitter<TripListState> emit,
+  ) async {
+    if (!event.target.hasSelection) {
+      return;
+    }
+    if (state.routes.isEmpty) {
+      await _onStarted(TripListStarted(deepLink: event.target), emit);
+      return;
+    }
+
+    final nextRouteId =
+        _resolveValidRouteId(state.routes, event.target.routeId) ??
+        state.selectedRouteId ??
+        state.routes.first.id;
+    final nextDate = DateTimeUtil.dateOnly(
+      event.target.date ?? state.selectedDate,
+    );
+
+    await _switchToSelection(
+      emit,
+      nextRouteId: nextRouteId,
+      nextDate: nextDate,
+      pushCurrentToHistory: true,
     );
   }
 
@@ -217,24 +341,16 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
     TripRouteSelected event,
     Emitter<TripListState> emit,
   ) async {
-    if (event.routeId == state.selectedRouteId && state.status.isSuccess) {
+    final normalizedRoute =
+        DeepLinkParser.normalizeRouteCode(event.routeId) ?? event.routeId;
+    if (normalizedRoute == state.selectedRouteId && state.status.isSuccess) {
       return;
     }
-    emit(
-      state.copyWith(
-        selectedRouteId: event.routeId,
-        status: LoadStatus.loading,
-        currentPage: 1,
-        hasNextPage: false,
-        isLoadingMore: false,
-        clearError: true,
-        clearLoadMoreError: true,
-      ),
-    );
-    await _fetchFirstPage(
+    await _switchToSelection(
       emit,
-      routeId: event.routeId,
-      date: state.selectedDate,
+      nextRouteId: normalizedRoute,
+      nextDate: state.selectedDate,
+      pushCurrentToHistory: true,
     );
   }
 
@@ -242,12 +358,48 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
     TripDateSelected event,
     Emitter<TripListState> emit,
   ) async {
-    final normalized = DateTimeUtil.dateOnly(event.date);
+    final normalizedDate = DateTimeUtil.dateOnly(event.date);
     final routeId = state.selectedRouteId;
+    if (routeId == null) {
+      await _onStarted(
+        TripListStarted(deepLink: TripDeepLinkTarget(date: normalizedDate)),
+        emit,
+      );
+      return;
+    }
+    if (DateTimeUtil.isSameDay(normalizedDate, state.selectedDate) &&
+        state.status.isSuccess) {
+      return;
+    }
+    await _switchToSelection(
+      emit,
+      nextRouteId: routeId,
+      nextDate: normalizedDate,
+      pushCurrentToHistory: true,
+    );
+  }
+
+  Future<void> _onPreviousSelectionRequested(
+    TripPreviousSelectionRequested event,
+    Emitter<TripListState> emit,
+  ) async {
+    if (state.selectionHistory.isEmpty) {
+      return;
+    }
+    final previous = state.selectionHistory.last;
+    final remainingHistory = state.selectionHistory.sublist(
+      0,
+      state.selectionHistory.length - 1,
+    );
+
+    final requestId = ++_activeRequestId;
     emit(
       state.copyWith(
-        selectedDate: normalized,
+        selectedRouteId: previous.routeId,
+        selectedDate: previous.date,
+        selectionHistory: remainingHistory,
         status: LoadStatus.loading,
+        trips: const <Trip>[],
         currentPage: 1,
         hasNextPage: false,
         isLoadingMore: false,
@@ -255,11 +407,59 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
         clearLoadMoreError: true,
       ),
     );
-    if (routeId == null) {
-      add(const TripListStarted());
-      return;
+
+    await _persistSelection(previous.routeId, previous.date);
+    await _fetchFirstPage(
+      emit,
+      requestId: requestId,
+      routeId: previous.routeId,
+      date: previous.date,
+    );
+  }
+
+  Future<void> _switchToSelection(
+    Emitter<TripListState> emit, {
+    required String nextRouteId,
+    required DateTime nextDate,
+    required bool pushCurrentToHistory,
+  }) async {
+    final currentRouteId = state.selectedRouteId;
+    final currentDate = state.selectedDate;
+    final changed =
+        currentRouteId != nextRouteId ||
+        !DateTimeUtil.isSameDay(currentDate, nextDate);
+
+    var nextHistory = state.selectionHistory;
+    if (pushCurrentToHistory && changed && currentRouteId != null) {
+      nextHistory = <TripSelection>[
+        ...state.selectionHistory,
+        TripSelection(routeId: currentRouteId, date: currentDate),
+      ];
     }
-    await _fetchFirstPage(emit, routeId: routeId, date: normalized);
+
+    final requestId = ++_activeRequestId;
+    emit(
+      state.copyWith(
+        selectedRouteId: nextRouteId,
+        selectedDate: nextDate,
+        selectionHistory: nextHistory,
+        status: LoadStatus.loading,
+        trips: const <Trip>[],
+        currentPage: 1,
+        hasNextPage: false,
+        isLoadingMore: false,
+        clearError: true,
+        clearLoadMoreError: true,
+      ),
+    );
+
+    await _persistSelection(nextRouteId, nextDate);
+    await _fetchFirstPage(
+      emit,
+      requestId: requestId,
+      routeId: nextRouteId,
+      date: nextDate,
+    );
   }
 
   Future<void> _onNextPageRequested(
@@ -274,6 +474,7 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
       return;
     }
 
+    final requestIdAtStart = _activeRequestId;
     final nextPage = state.currentPage + 1;
     emit(state.copyWith(isLoadingMore: true, clearLoadMoreError: true));
 
@@ -285,6 +486,10 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
         perPage: perPage,
       ),
     );
+
+    if (requestIdAtStart != _activeRequestId) {
+      return;
+    }
 
     result.when(
       onSuccess: (pageData) {
@@ -323,6 +528,7 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
       await _onStarted(const TripListStarted(), emit);
       return;
     }
+    final requestId = ++_activeRequestId;
     emit(
       state.copyWith(
         status: LoadStatus.loading,
@@ -332,6 +538,7 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
     );
     await _fetchFirstPage(
       emit,
+      requestId: requestId,
       routeId: state.selectedRouteId!,
       date: state.selectedDate,
     );
@@ -349,6 +556,7 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
 
   Future<void> _fetchFirstPage(
     Emitter<TripListState> emit, {
+    required int requestId,
     required String routeId,
     required DateTime date,
   }) async {
@@ -359,6 +567,13 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
         perPage: perPage,
       ),
     );
+
+    // Discard stale responses if the pilgrim already switched to another
+    // route or date while this call was in-flight.
+    if (requestId != _activeRequestId) {
+      return;
+    }
+
     result.when(
       onSuccess: (pageData) {
         emit(
@@ -384,5 +599,29 @@ class TripListBloc extends Bloc<TripListEvent, TripListState> {
         );
       },
     );
+  }
+
+  String? _resolveValidRouteId(List<ShuttleRoute> routes, String? candidate) {
+    if (routes.isEmpty) {
+      return null;
+    }
+    if (candidate != null) {
+      for (final route in routes) {
+        if (route.id.toUpperCase() == candidate.toUpperCase()) {
+          return route.id;
+        }
+      }
+    }
+    return routes.first.id;
+  }
+
+  Future<void> _persistSelection(String routeId, DateTime date) async {
+    final storage = _storage;
+    if (storage == null) {
+      return;
+    }
+    final dateIso = DateFormat('yyyy-MM-dd').format(date);
+    await storage.writeString(StorageKeys.selectedRouteId, routeId);
+    await storage.writeString(StorageKeys.selectedDateIso, dateIso);
   }
 }

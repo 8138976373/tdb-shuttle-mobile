@@ -235,7 +235,7 @@ void main() {
 
         // Switch route via route chip -> loads that route's trips.
         final routeChipFinder = find.byKey(
-          const ValueKey<String>('route_chip_route_pamba_nilakkal'),
+          const ValueKey<String>('route_chip_PMB-NLK'),
         );
         await tester.ensureVisible(routeChipFinder);
         await tester.pump();
