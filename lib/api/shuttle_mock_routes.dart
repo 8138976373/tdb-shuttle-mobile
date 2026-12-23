@@ -4,10 +4,7 @@ import 'package:tdb_shuttle_mobile/api/mock_api_exception.dart';
 import 'package:tdb_shuttle_mobile/core/router/deep_link_parser.dart';
 
 /// Seeds in-memory routes & trips and registers shuttle endpoints on `MockApi`.
-void registerShuttleMockRoutes(
-  MockApi api, {
-  DateTime Function()? clock,
-}) {
+void registerShuttleMockRoutes(MockApi api, {DateTime Function()? clock}) {
   final nowFn = clock ?? DateTime.now;
   final now = nowFn();
   final today = DateTime(now.year, now.month, now.day);
@@ -19,33 +16,29 @@ void registerShuttleMockRoutes(
   final tomorrowKey = fmt.format(tomorrow);
   final sampleDateKey = fmt.format(deepLinkSampleDate);
 
-  api.store.seedCollection(
-    'routes',
-    <Map<String, dynamic>>[
-      <String, dynamic>{
-        'id': 'NLK-PMB',
-        'name': 'Nilakkal → Pamba',
-        'origin': 'Nilakkal Base',
-        'destination': 'Pamba Triveni',
-        'tag': 'NLK-PMB · Base Shuttle',
-      },
-      <String, dynamic>{
-        'id': 'PMB-NLK',
-        'name': 'Pamba → Nilakkal',
-        'origin': 'Pamba Triveni',
-        'destination': 'Nilakkal Base',
-        'tag': 'PMB-NLK · Return Shuttle',
-      },
-      <String, dynamic>{
-        'id': 'CNG-PMB',
-        'name': 'Chengannur → Pamba',
-        'origin': 'Chengannur Station',
-        'destination': 'Pamba Triveni',
-        'tag': 'CNG-PMB · Rail Express',
-      },
-    ],
-    clearExisting: true,
-  );
+  api.store.seedCollection('routes', <Map<String, dynamic>>[
+    <String, dynamic>{
+      'id': 'NLK-PMB',
+      'name': 'Nilakkal → Pamba',
+      'origin': 'Nilakkal Base',
+      'destination': 'Pamba Triveni',
+      'tag': 'NLK-PMB · Base Shuttle',
+    },
+    <String, dynamic>{
+      'id': 'PMB-NLK',
+      'name': 'Pamba → Nilakkal',
+      'origin': 'Pamba Triveni',
+      'destination': 'Nilakkal Base',
+      'tag': 'PMB-NLK · Return Shuttle',
+    },
+    <String, dynamic>{
+      'id': 'CNG-PMB',
+      'name': 'Chengannur → Pamba',
+      'origin': 'Chengannur Station',
+      'destination': 'Pamba Triveni',
+      'tag': 'CNG-PMB · Rail Express',
+    },
+  ], clearExisting: true);
 
   DateTime clampToToday(DateTime candidate, {required bool mustBeFuture}) {
     final endOfToday = DateTime(today.year, today.month, today.day, 23, 55);
@@ -118,10 +111,11 @@ void registerShuttleMockRoutes(
       'routeId': 'NLK-PMB',
       'date': todayKey,
       'coachCode': 'TDB-116',
-      'departureTime': clampToToday(
-        now.add(const Duration(hours: 5)),
-        mustBeFuture: true,
-      ).toIso8601String(),
+      'departureTime':
+          clampToToday(
+            now.add(const Duration(hours: 5)),
+            mustBeFuture: true,
+          ).toIso8601String(),
       'totalSeats': 40,
       'remainingSeats': 28,
     },
@@ -130,10 +124,11 @@ void registerShuttleMockRoutes(
       'routeId': 'NLK-PMB',
       'date': todayKey,
       'coachCode': 'TDB-120',
-      'departureTime': clampToToday(
-        now.add(const Duration(hours: 6)),
-        mustBeFuture: true,
-      ).toIso8601String(),
+      'departureTime':
+          clampToToday(
+            now.add(const Duration(hours: 6)),
+            mustBeFuture: true,
+          ).toIso8601String(),
       'totalSeats': 40,
       'remainingSeats': 32,
     },
@@ -142,10 +137,11 @@ void registerShuttleMockRoutes(
       'routeId': 'NLK-PMB',
       'date': todayKey,
       'coachCode': 'TDB-124',
-      'departureTime': clampToToday(
-        now.add(const Duration(hours: 7)),
-        mustBeFuture: true,
-      ).toIso8601String(),
+      'departureTime':
+          clampToToday(
+            now.add(const Duration(hours: 7)),
+            mustBeFuture: true,
+          ).toIso8601String(),
       'totalSeats': 40,
       'remainingSeats': 36,
     },
@@ -172,13 +168,14 @@ void registerShuttleMockRoutes(
       'routeId': 'NLK-PMB',
       'date': tomorrowKey,
       'coachCode': 'TDB-115',
-      'departureTime': DateTime(
-        tomorrow.year,
-        tomorrow.month,
-        tomorrow.day,
-        6,
-        30,
-      ).toIso8601String(),
+      'departureTime':
+          DateTime(
+            tomorrow.year,
+            tomorrow.month,
+            tomorrow.day,
+            6,
+            30,
+          ).toIso8601String(),
       'totalSeats': 40,
       'remainingSeats': 10,
     },
@@ -187,12 +184,13 @@ void registerShuttleMockRoutes(
       'routeId': 'NLK-PMB',
       'date': tomorrowKey,
       'coachCode': 'TDB-119',
-      'departureTime': DateTime(
-        tomorrow.year,
-        tomorrow.month,
-        tomorrow.day,
-        9,
-      ).toIso8601String(),
+      'departureTime':
+          DateTime(
+            tomorrow.year,
+            tomorrow.month,
+            tomorrow.day,
+            9,
+          ).toIso8601String(),
       'totalSeats': 40,
       'remainingSeats': 35,
     },
@@ -233,6 +231,71 @@ void registerShuttleMockRoutes(
   api.store.seedCollection('trips', seededTrips, clearExisting: true);
 
   api
+    ..registerRoute(MockHttpMethod.get, '/bookings', (ctx) {
+      return ctx.store.list('bookings').map((booking) {
+        final trip = ctx.store.findById('trips', booking['tripId'].toString());
+        final route =
+            trip == null
+                ? null
+                : ctx.store.findById('routes', trip['routeId'].toString());
+        return <String, dynamic>{
+          ...booking,
+          'routeName': route?['name'] ?? 'Shuttle route',
+          'date': trip?['date'],
+          'departureTime': trip?['departureTime'],
+          'status': booking['status'] ?? 'confirmed',
+        };
+      }).toList();
+    })
+    ..registerRoute(MockHttpMethod.patch, '/bookings/:id/cancel', (ctx) {
+      final id = ctx.pathParams['id']!;
+      final booking = ctx.store.findById('bookings', id);
+      if (booking == null) {
+        throw MockApiException.notFound(
+          message: 'Booking was not found.',
+          latencyMs: ctx.latencyMs,
+        );
+      }
+      if (booking['status'] == 'cancelled') {
+        return <String, dynamic>{
+          'booking': booking,
+          'trip': ctx.store.findById('trips', booking['tripId'].toString()),
+        };
+      }
+      final trip = ctx.store.findById('trips', booking['tripId'].toString());
+      if (trip == null) {
+        throw MockApiException.notFound(
+          message: 'Trip was not found.',
+          latencyMs: ctx.latencyMs,
+        );
+      }
+      if (!DateTime.parse(trip['departureTime'].toString()).isAfter(nowFn())) {
+        throw MockApiException.conflict(
+          message:
+              'This trip has departed. Its booking can no longer be cancelled.',
+          latencyMs: ctx.latencyMs,
+        );
+      }
+      final seats = (booking['seats'] as num).toInt();
+      final updatedTrip =
+          ctx.store.update('trips', trip['id'].toString(), <String, dynamic>{
+            'remainingSeats': (trip['remainingSeats'] as num).toInt() + seats,
+          })!;
+      final updatedBooking =
+          ctx.store.update('bookings', id, const <String, dynamic>{
+            'status': 'cancelled',
+          })!;
+      final route = ctx.store.findById('routes', trip['routeId'].toString());
+      return <String, dynamic>{
+        'booking': <String, dynamic>{
+          ...updatedBooking,
+          'routeName': route?['name'] ?? 'Shuttle route',
+          'date': trip['date'],
+          'departureTime': trip['departureTime'],
+        },
+        'trip': updatedTrip,
+      };
+    })
     ..registerRoute(MockHttpMethod.get, '/trips', (ctx) {
       final routeId = DeepLinkParser.normalizeRouteCode(
         ctx.queryParameters['routeId']?.toString(),
@@ -260,9 +323,10 @@ void registerShuttleMockRoutes(
       final safePage = page < 1 ? 1 : page;
       final safePerPage = perPage < 1 ? 5 : perPage;
       final start = (safePage - 1) * safePerPage;
-      final pagedItems = start >= total
-          ? <Map<String, dynamic>>[]
-          : trips.skip(start).take(safePerPage).toList();
+      final pagedItems =
+          start >= total
+              ? <Map<String, dynamic>>[]
+              : trips.skip(start).take(safePerPage).toList();
 
       return <String, dynamic>{
         'items': pagedItems,
@@ -332,22 +396,19 @@ void registerShuttleMockRoutes(
         );
       }
 
-      final updatedTrip = ctx.store.update(
-        'trips',
-        tripId,
-        <String, dynamic>{'remainingSeats': remaining - seats},
-      )!;
+      final updatedTrip =
+          ctx.store.update('trips', tripId, <String, dynamic>{
+            'remainingSeats': remaining - seats,
+          })!;
 
       final booking = ctx.store.insert('bookings', <String, dynamic>{
         'tripId': tripId,
         'pilgrimName': pilgrimName,
         'phone': phone,
         'seats': seats,
+        'status': 'confirmed',
       });
 
-      return <String, dynamic>{
-        'booking': booking,
-        'trip': updatedTrip,
-      };
+      return <String, dynamic>{'booking': booking, 'trip': updatedTrip};
     });
 }

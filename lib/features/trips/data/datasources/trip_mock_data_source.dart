@@ -22,6 +22,8 @@ abstract interface class TripMockDataSource {
     required int seats,
     required String idempotencyKey,
   });
+  Future<List<Booking>> getBookings();
+  Future<BookingCancellation> cancelBooking(String bookingId);
 }
 
 class TripMockDataSourceImpl implements TripMockDataSource {
@@ -111,6 +113,10 @@ class TripMockDataSourceImpl implements TripMockDataSource {
             pilgrimName: bookingMap['pilgrimName'].toString(),
             phone: bookingMap['phone'].toString(),
             seats: (bookingMap['seats'] as num).toInt(),
+            routeName: bookingMap['routeName']?.toString() ?? '',
+            tripDate: bookingMap['date'] == null ? null : DateTime.parse(bookingMap['date'].toString()),
+            departureTime: bookingMap['departureTime'] == null ? null : DateTime.parse(bookingMap['departureTime'].toString()),
+            status: bookingMap['status']?.toString() ?? 'confirmed',
           ),
           updatedTrip: _parseTrip(tripMap),
         );
@@ -118,6 +124,35 @@ class TripMockDataSourceImpl implements TripMockDataSource {
     );
     return response.data;
   }
+
+  @override
+  Future<List<Booking>> getBookings() async {
+    final response = await _api.get<List<Booking>>('/bookings', parser: (raw) {
+      return (raw as List).map((item) => _parseBooking(Map<String, dynamic>.from(item as Map))).toList();
+    });
+    return response.data;
+  }
+
+  @override
+  Future<BookingCancellation> cancelBooking(String bookingId) async {
+    final response = await _api.patch<BookingCancellation>('/bookings/$bookingId/cancel', parser: (raw) {
+      final map = Map<String, dynamic>.from(raw as Map);
+      return BookingCancellation(
+        booking: _parseBooking(Map<String, dynamic>.from(map['booking'] as Map)),
+        updatedTrip: _parseTrip(Map<String, dynamic>.from(map['trip'] as Map)),
+      );
+    });
+    return response.data;
+  }
+
+  Booking _parseBooking(Map<String, dynamic> map) => Booking(
+    id: map['id'].toString(), tripId: map['tripId'].toString(),
+    pilgrimName: map['pilgrimName'].toString(), phone: map['phone'].toString(),
+    seats: (map['seats'] as num).toInt(), routeName: map['routeName']?.toString() ?? '',
+    tripDate: map['date'] == null ? null : DateTime.parse(map['date'].toString()),
+    departureTime: map['departureTime'] == null ? null : DateTime.parse(map['departureTime'].toString()),
+    status: map['status']?.toString() ?? 'confirmed',
+  );
 
   Trip _parseTrip(Map<String, dynamic> map) {
     return Trip(

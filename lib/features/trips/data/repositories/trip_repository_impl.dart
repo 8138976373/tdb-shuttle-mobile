@@ -51,4 +51,11 @@ class TripRepositoryImpl extends BaseRepository implements TripRepository {
       ),
     );
   }
+
+  @override
+  Future<Result<List<Booking>>> getBookings() => guard(_dataSource.getBookings);
+
+  @override
+  Future<Result<BookingCancellation>> cancelBooking(String bookingId) =>
+      guard(() => _dataSource.cancelBooking(bookingId));
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:tdb_shuttle_mobile/core/core.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/entities/shuttle_route.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/entities/trip.dart';
@@ -376,6 +377,19 @@ class _TopCapsuleBar extends StatelessWidget {
           ),
         ),
         IconButton(
+          tooltip: 'My Bookings',
+          key: const ValueKey<String>('my_bookings_btn'),
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.confirmation_number_outlined),
+          onPressed: () {
+            context.push(AppRoutes.bookings).then((_) {
+              if (context.mounted) {
+                context.read<TripListBloc>().add(const TripListRetryRequested());
+              }
+            });
+          },
+        ),
+        IconButton(
           visualDensity: VisualDensity.compact,
           icon: Icon(
             isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -717,7 +731,7 @@ class _TripDepartureCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      DateTimeUtil.formatTime12h(trip.departureTime),
+                      '${DateTimeUtil.formatTime12h(trip.departureTime)} IST',
                       style: context.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.4,

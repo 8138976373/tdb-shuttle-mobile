@@ -21,4 +21,6 @@ abstract interface class TripRepository {
     required int seats,
     required String idempotencyKey,
   });
+  Future<Result<List<Booking>>> getBookings();
+  Future<Result<BookingCancellation>> cancelBooking(String bookingId);
 }
