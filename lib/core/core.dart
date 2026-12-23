@@ -18,6 +18,7 @@ export 'network/base_repository.dart';
 export 'network/dio_client.dart';
 export 'router/app_router.dart';
 export 'router/app_routes.dart';
+export 'router/deep_link_parser.dart';
 export 'services/connectivity_service.dart';
 export 'services/logger_service.dart';
 export 'storage/secure_local_storage.dart';

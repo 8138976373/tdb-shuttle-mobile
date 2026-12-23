@@ -65,6 +65,7 @@ Future<void> configureDependencies() async {
       () => TripListBloc(
         getRoutes: sl<GetRoutesUseCase>(),
         getTrips: sl<GetTripsUseCase>(),
+        storage: sl<SecureLocalStorage>(),
       ),
     )
     ..registerFactory<BookingCubit>(

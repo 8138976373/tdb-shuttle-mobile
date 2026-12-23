@@ -98,16 +98,31 @@ class _TripsScreenState extends State<TripsScreen> {
         body: SafeArea(
           child: BlocBuilder<TripListBloc, TripListState>(
             builder: (context, state) {
-              return CustomScrollView(
-                controller: _scrollController,
-                slivers: <Widget>[
+              return PopScope<void>(
+                canPop: !state.canGoBackSelection,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (!didPop) {
+                    context.read<TripListBloc>().add(
+                      const TripPreviousSelectionRequested(),
+                    );
+                  }
+                },
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  slivers: <Widget>[
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          _TopCapsuleBar(isDark: isDark),
+                          _TopCapsuleBar(
+                            isDark: isDark,
+                            canGoBack: state.canGoBackSelection,
+                            onBack: () => context.read<TripListBloc>().add(
+                              const TripPreviousSelectionRequested(),
+                            ),
+                          ),
                           const SizedBox(height: 18),
                           const _EditorialHeadline(),
                           const SizedBox(height: 10),
@@ -166,11 +181,12 @@ class _TripsScreenState extends State<TripsScreen> {
                       ),
                     ),
                   ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                    sliver: _buildTripsSliver(context, state),
-                  ),
-                ],
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                      sliver: _buildTripsSliver(context, state),
+                    ),
+                  ],
+                ),
               );
             },
           ),
@@ -294,9 +310,15 @@ class _TripsScreenState extends State<TripsScreen> {
 }
 
 class _TopCapsuleBar extends StatelessWidget {
-  const _TopCapsuleBar({required this.isDark});
+  const _TopCapsuleBar({
+    required this.isDark,
+    this.canGoBack = false,
+    this.onBack,
+  });
 
   final bool isDark;
+  final bool canGoBack;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -304,6 +326,14 @@ class _TopCapsuleBar extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
+        if (canGoBack)
+          IconButton(
+            key: const ValueKey<String>('selection_back_btn'),
+            visualDensity: VisualDensity.compact,
+            tooltip: 'Previous selection',
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: onBack,
+          ),
         Flexible(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
