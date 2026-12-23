@@ -30,28 +30,28 @@ class AppLoader extends StatelessWidget {
   }
 }
 
-class AppSkeletonBox extends StatefulWidget {
-  const AppSkeletonBox({
+/// Sweeping linear-gradient shimmer container for skeleton placeholders
+/// while waiting for network responses.
+class AppShimmer extends StatefulWidget {
+  const AppShimmer({
+    required this.child,
     super.key,
-    this.height = 68,
-    this.width = double.infinity,
-    this.borderRadius = DesignTokens.radiusMd,
+    this.enabled = true,
   });
 
-  final double height;
-  final double width;
-  final double borderRadius;
+  final Widget child;
+  final bool enabled;
 
   @override
-  State<AppSkeletonBox> createState() => _AppSkeletonBoxState();
+  State<AppShimmer> createState() => _AppShimmerState();
 }
 
-class _AppSkeletonBoxState extends State<AppSkeletonBox>
+class _AppShimmerState extends State<AppShimmer>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
 
   @override
   void dispose() {
@@ -61,17 +61,64 @@ class _AppSkeletonBoxState extends State<AppSkeletonBox>
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0.4, end: 0.85).animate(_controller),
-      child: Container(
-        height: widget.height,
-        width: widget.width,
-        margin: const EdgeInsets.only(bottom: DesignTokens.spaceSm),
-        decoration: BoxDecoration(
-          color: colors.outline.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(widget.borderRadius),
-        ),
+    if (!widget.enabled) {
+      return widget.child;
+    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseColor = isDark
+        ? const Color(0xFF283149)
+        : const Color(0xFFE6ECF5);
+    final highlightColor = isDark
+        ? const Color(0xFF3B4768)
+        : const Color(0xFFF8FAFD);
+
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final slide = (_controller.value * 2) - 1;
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) {
+            return LinearGradient(
+              begin: Alignment(slide - 1, -0.2),
+              end: Alignment(slide + 1, 0.2),
+              colors: <Color>[baseColor, highlightColor, baseColor],
+              stops: const <double>[0.2, 0.5, 0.8],
+            ).createShader(bounds);
+          },
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+/// Individual rounded bone used inside [AppShimmer] skeleton layouts.
+class AppSkeletonBox extends StatelessWidget {
+  const AppSkeletonBox({
+    super.key,
+    this.height = 16,
+    this.width = double.infinity,
+    this.borderRadius = DesignTokens.radiusMd,
+    this.margin = EdgeInsets.zero,
+  });
+
+  final double height;
+  final double width;
+  final double borderRadius;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      height: height,
+      width: width,
+      margin: margin,
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF283149) : const Color(0xFFE6ECF5),
+        borderRadius: BorderRadius.circular(borderRadius),
       ),
     );
   }

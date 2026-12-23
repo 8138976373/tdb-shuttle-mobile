@@ -6,15 +6,16 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tdb_shuttle_mobile/api/api.dart';
 import 'package:tdb_shuttle_mobile/core/core.dart';
-import 'package:tdb_shuttle_mobile/features/shell/data/datasources/system_mock_data_source.dart';
-import 'package:tdb_shuttle_mobile/features/shell/data/repositories/system_repository_impl.dart';
-import 'package:tdb_shuttle_mobile/features/shell/domain/usecases/ping_mock_api_usecase.dart';
-import 'package:tdb_shuttle_mobile/features/shell/presentation/bloc/shell_bloc.dart';
-import 'package:tdb_shuttle_mobile/features/shell/presentation/screens/shell_home_screen.dart';
+import 'package:tdb_shuttle_mobile/features/trips/data/datasources/trip_mock_data_source.dart';
+import 'package:tdb_shuttle_mobile/features/trips/data/repositories/trip_repository_impl.dart';
+import 'package:tdb_shuttle_mobile/features/trips/domain/usecases/get_routes_usecase.dart';
+import 'package:tdb_shuttle_mobile/features/trips/domain/usecases/get_trips_usecase.dart';
+import 'package:tdb_shuttle_mobile/features/trips/presentation/bloc/trip_list_bloc.dart';
+import 'package:tdb_shuttle_mobile/features/trips/presentation/screens/trips_screen.dart';
 import 'package:tdb_shuttle_mobile/l10n/generated/app_localizations.dart';
 
 void main() {
-  testWidgets('ShellHomeScreen renders core components and MockApi ping', (
+  testWidgets('TripsScreen boots with travel UI header and route trips', (
     tester,
   ) async {
     final secureStorage = InMemorySecureLocalStorage();
@@ -26,19 +27,19 @@ void main() {
       random: Random(1),
       authTokenReader: secureStorage.readAccessToken,
     );
-    final useCase = PingMockApiUseCase(
-      SystemRepositoryImpl(SystemMockDataSourceImpl(mockApi)),
-    );
+    registerShuttleMockRoutes(mockApi);
+    final repo = TripRepositoryImpl(TripMockDataSourceImpl(mockApi));
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: <BlocProvider<dynamic>>[
           BlocProvider<ThemeCubit>(create: (_) => ThemeCubit(secureStorage)),
           BlocProvider<LocaleCubit>(create: (_) => LocaleCubit(secureStorage)),
-          BlocProvider<ShellBloc>(
-            create: (_) =>
-                ShellBloc(pingMockApi: useCase, mockApi: mockApi)
-                  ..add(const ShellPingRequested()),
+          BlocProvider<TripListBloc>(
+            create: (_) => TripListBloc(
+              getRoutes: GetRoutesUseCase(repo),
+              getTrips: GetTripsUseCase(repo),
+            )..add(const TripListStarted()),
           ),
         ],
         child: MaterialApp(
@@ -50,15 +51,16 @@ void main() {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: LocaleCubit.supportedLocales,
-          home: const ShellHomeScreen(),
+          home: const TripsScreen(),
         ),
       ),
     );
 
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 260));
+    await tester.pump(const Duration(milliseconds: 260));
+    await tester.pump();
 
-    expect(find.text('TDB Shuttle'), findsWidgets);
-    expect(find.text('In-Memory Mock Network'), findsOneWidget);
+    expect(find.text('Fixed-schedule pilgrim shuttles · TDB'), findsOneWidget);
+    expect(find.text('Nilakkal → Pamba'), findsWidgets);
   });
 }
