@@ -2,14 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:tdb_shuttle_mobile/core/theme/design_tokens.dart';
 import 'package:tdb_shuttle_mobile/core/utils/date_time_util.dart';
+import 'package:tdb_shuttle_mobile/l10n/generated/app_localizations.dart';
 
 /// Date-range restriction presets for [showCommonDatePicker].
-enum DateRestrictionMode {
-  none,
-  pastAndToday,
-  futureAndToday,
-  todayOnly,
-}
+enum DateRestrictionMode { none, pastAndToday, futureAndToday, todayOnly }
 
 /// PaperBala instant-select compact calendar dialog (no OK/Cancel button required).
 /// Tapping any enabled day cell immediately pops and returns the selected [DateTime].
@@ -53,11 +49,12 @@ Future<DateTime?> showCommonDatePicker(
   return showDialog<DateTime>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.35),
-    builder: (_) => _InstantCalendarDialog(
-      initialDate: initial,
-      minDate: minDate,
-      maxDate: maxDate,
-    ),
+    builder:
+        (_) => _InstantCalendarDialog(
+          initialDate: initial,
+          minDate: minDate,
+          maxDate: maxDate,
+        ),
   );
 }
 
@@ -85,48 +82,54 @@ class AppDatePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final text = selectedDate != null
-        ? DateTimeUtil.formatShort(selectedDate!, locale: locale)
-        : '';
+    final text =
+        selectedDate != null
+            ? DateTimeUtil.formatShort(selectedDate!, locale: locale)
+            : '';
+    final semanticLabel = text.isEmpty ? label : '$label, $text';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: DesignTokens.spaceSm),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
-        onTap: () async {
-          final picked = await showCommonDatePicker(
-            context,
-            initialDate: selectedDate,
-            firstDate: firstDate,
-            lastDate: lastDate,
-            restrictionMode: restrictionMode,
-          );
-          if (picked != null) {
-            onDateSelected(picked);
-          }
-        },
-        child: InputDecorator(
-          isEmpty: text.isEmpty,
-          decoration: InputDecoration(
-            labelText: label,
-            errorText: errorText,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
+      child: Semantics(
+        button: true,
+        label: semanticLabel,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+          onTap: () async {
+            final picked = await showCommonDatePicker(
+              context,
+              initialDate: selectedDate,
+              firstDate: firstDate,
+              lastDate: lastDate,
+              restrictionMode: restrictionMode,
+            );
+            if (picked != null) {
+              onDateSelected(picked);
+            }
+          },
+          child: InputDecorator(
+            isEmpty: text.isEmpty,
+            decoration: InputDecoration(
+              labelText: label,
+              errorText: errorText,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16),
+              suffixIconConstraints: const BoxConstraints(
+                minWidth: 36,
+                minHeight: 36,
+              ),
             ),
-            suffixIcon: const Icon(Icons.calendar_today_outlined, size: 16),
-            suffixIconConstraints: const BoxConstraints(
-              minWidth: 36,
-              minHeight: 36,
+            child: Text(
+              text.isEmpty ? '-' : text,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          child: Text(
-            text.isEmpty ? '-' : text,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-            overflow: TextOverflow.ellipsis,
           ),
         ),
       ),
@@ -201,6 +204,7 @@ class _InstantCalendarDialogState extends State<_InstantCalendarDialog> {
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final l10n = AppLocalizations.of(context);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -229,50 +233,54 @@ class _InstantCalendarDialogState extends State<_InstantCalendarDialog> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
+                  tooltip: l10n.previousMonth,
                   icon: const Icon(Icons.chevron_left_rounded, size: 22),
                   onPressed: _canGoPrevMonth ? _prevMonth : null,
                 ),
-                InkWell(
-                  onTap: () => setState(() {
-                    _isMonthYearMode = !_isMonthYearMode;
-                    _pickerYear = _viewMonth.year;
-                  }),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          DateFormat('MMMM yyyy', locale).format(_viewMonth),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF1E293B),
+                Semantics(
+                  button: true,
+                  label: l10n.chooseMonthYear,
+                  child: InkWell(
+                    onTap:
+                        () => setState(() {
+                          _isMonthYearMode = !_isMonthYearMode;
+                          _pickerYear = _viewMonth.year;
+                        }),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(
+                            DateFormat('MMMM yyyy', locale).format(_viewMonth),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color:
+                                  isDark
+                                      ? Colors.white
+                                      : const Color(0xFF1E293B),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          _isMonthYearMode
-                              ? Icons.arrow_drop_up_rounded
-                              : Icons.arrow_drop_down_rounded,
-                          size: 18,
-                          color: Colors.grey.shade600,
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Icon(
+                            _isMonthYearMode
+                                ? Icons.arrow_drop_up_rounded
+                                : Icons.arrow_drop_down_rounded,
+                            size: 18,
+                            color: Colors.grey.shade600,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
                 IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
+                  tooltip: l10n.nextMonth,
                   icon: const Icon(Icons.chevron_right_rounded, size: 22),
                   onPressed: _canGoNextMonth ? _nextMonth : null,
                 ),
@@ -310,24 +318,26 @@ class _InstantCalendarDialogState extends State<_InstantCalendarDialog> {
       children: <Widget>[
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: weekdays
-              .map(
-                (w) => SizedBox(
-                  width: 32,
-                  child: Text(
-                    w,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? Colors.grey.shade400
-                          : const Color(0xFF64748B),
+          children:
+              weekdays
+                  .map(
+                    (w) => SizedBox(
+                      width: 32,
+                      child: Text(
+                        w,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color:
+                              isDark
+                                  ? Colors.grey.shade400
+                                  : const Color(0xFF64748B),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              )
-              .toList(),
+                  )
+                  .toList(),
         ),
         const SizedBox(height: 8),
         GridView.builder(
@@ -338,6 +348,7 @@ class _InstantCalendarDialogState extends State<_InstantCalendarDialog> {
             crossAxisCount: 7,
             mainAxisSpacing: 4,
             crossAxisSpacing: 2,
+            mainAxisExtent: DesignTokens.minTapTarget,
           ),
           itemBuilder: (ctx, index) {
             if (index < firstDayWeekday || index >= totalCells) {
@@ -369,38 +380,53 @@ class _InstantCalendarDialogState extends State<_InstantCalendarDialog> {
             final isDisabled =
                 cellDate.isBefore(minCompare) || cellDate.isAfter(maxCompare);
 
-            return InkWell(
-              key: ValueKey<String>(
-                'calendar_day_${cellDate.year}_${cellDate.month}_$dayNumber',
-              ),
-              onTap: isDisabled ? null : () => Navigator.pop(context, cellDate),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isSelected ? primaryColor : Colors.transparent,
-                  border: (!isSelected && isToday)
-                      ? Border.all(
-                          color: primaryColor.withValues(alpha: 0.5),
-                          width: 1.2,
-                        )
-                      : null,
+            return Semantics(
+              button: !isDisabled,
+              selected: isSelected,
+              label: DateFormat.yMMMMEEEEd(
+                Localizations.localeOf(ctx).toLanguageTag(),
+              ).format(cellDate),
+              child: InkWell(
+                key: ValueKey<String>(
+                  'calendar_day_${cellDate.year}_${cellDate.month}_$dayNumber',
                 ),
-                child: Text(
-                  '$dayNumber',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: (isSelected || isToday)
-                        ? FontWeight.bold
-                        : FontWeight.w500,
-                    color: isDisabled
-                        ? (isDark
-                              ? Colors.grey.shade700
-                              : const Color(0xFFCBD5E1))
-                        : isSelected
-                        ? (isDark ? const Color(0xFF0E1A3D) : Colors.white)
-                        : (isDark ? Colors.white : const Color(0xFF334155)),
+                onTap:
+                    isDisabled ? null : () => Navigator.pop(context, cellDate),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isSelected ? primaryColor : Colors.transparent,
+                    border:
+                        (!isSelected && isToday)
+                            ? Border.all(
+                              color: primaryColor.withValues(alpha: 0.5),
+                              width: 1.2,
+                            )
+                            : null,
+                  ),
+                  child: Text(
+                    '$dayNumber',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight:
+                          (isSelected || isToday)
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                      color:
+                          isDisabled
+                              ? (isDark
+                                  ? Colors.grey.shade700
+                                  : const Color(0xFFCBD5E1))
+                              : isSelected
+                              ? (isDark
+                                  ? const Color(0xFF0E1A3D)
+                                  : Colors.white)
+                              : (isDark
+                                  ? Colors.white
+                                  : const Color(0xFF334155)),
+                    ),
                   ),
                 ),
               ),
@@ -430,11 +456,12 @@ class _InstantCalendarDialogState extends State<_InstantCalendarDialog> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
               IconButton(
-                visualDensity: VisualDensity.compact,
+                tooltip: AppLocalizations.of(context).previousYear,
                 icon: const Icon(Icons.chevron_left_rounded, size: 20),
-                onPressed: _pickerYear > widget.minDate.year
-                    ? () => setState(() => _pickerYear--)
-                    : null,
+                onPressed:
+                    _pickerYear > widget.minDate.year
+                        ? () => setState(() => _pickerYear--)
+                        : null,
               ),
               Text(
                 '$_pickerYear',
@@ -444,11 +471,12 @@ class _InstantCalendarDialogState extends State<_InstantCalendarDialog> {
                 ),
               ),
               IconButton(
-                visualDensity: VisualDensity.compact,
+                tooltip: AppLocalizations.of(context).nextYear,
                 icon: const Icon(Icons.chevron_right_rounded, size: 20),
-                onPressed: _pickerYear < widget.maxDate.year
-                    ? () => setState(() => _pickerYear++)
-                    : null,
+                onPressed:
+                    _pickerYear < widget.maxDate.year
+                        ? () => setState(() => _pickerYear++)
+                        : null,
               ),
             ],
           ),
@@ -481,37 +509,42 @@ class _InstantCalendarDialogState extends State<_InstantCalendarDialog> {
                 cellMonth.isBefore(minMonth) || cellMonth.isAfter(maxMonth);
 
             return InkWell(
-              onTap: isDisabled
-                  ? null
-                  : () => setState(() {
-                      _viewMonth = DateTime(_pickerYear, month);
-                      _isMonthYearMode = false;
-                    }),
+              onTap:
+                  isDisabled
+                      ? null
+                      : () => setState(() {
+                        _viewMonth = DateTime(_pickerYear, month);
+                        _isMonthYearMode = false;
+                      }),
               borderRadius: BorderRadius.circular(8),
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isCurrentView
-                      ? primaryColor
-                      : (isDark
-                            ? const Color(0xFF334155)
-                            : Colors.grey.shade100),
+                  color:
+                      isCurrentView
+                          ? primaryColor
+                          : (isDark
+                              ? const Color(0xFF334155)
+                              : Colors.grey.shade100),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  DateFormat('MMM', locale).format(DateTime(_pickerYear, month)),
+                  DateFormat(
+                    'MMM',
+                    locale,
+                  ).format(DateTime(_pickerYear, month)),
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: isCurrentView
-                        ? FontWeight.bold
-                        : FontWeight.w600,
-                    color: isDisabled
-                        ? (isDark
-                              ? Colors.grey.shade700
-                              : const Color(0xFFCBD5E1))
-                        : isCurrentView
-                        ? (isDark ? const Color(0xFF0E1A3D) : Colors.white)
-                        : (isDark ? Colors.white : Colors.black87),
+                    fontWeight:
+                        isCurrentView ? FontWeight.bold : FontWeight.w600,
+                    color:
+                        isDisabled
+                            ? (isDark
+                                ? Colors.grey.shade700
+                                : const Color(0xFFCBD5E1))
+                            : isCurrentView
+                            ? (isDark ? const Color(0xFF0E1A3D) : Colors.white)
+                            : (isDark ? Colors.white : Colors.black87),
                   ),
                 ),
               ),

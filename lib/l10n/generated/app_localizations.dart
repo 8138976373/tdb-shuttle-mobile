@@ -243,6 +243,516 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'System'**
   String get themeSystem;
+
+  /// No description provided for @tripsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your pilgrim shuttle route and travel date — live seat availability, instant booking, nothing hidden.'**
+  String get tripsIntro;
+
+  /// No description provided for @departureSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Departures · {date}'**
+  String departureSection(String date);
+
+  /// No description provided for @tripCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{loaded} of {total} trip(s)'**
+  String tripCount(int loaded, int total);
+
+  /// No description provided for @loadingTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading shuttle departures...'**
+  String get loadingTrips;
+
+  /// No description provided for @tripsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load trips'**
+  String get tripsLoadFailed;
+
+  /// No description provided for @noTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'No shuttles scheduled'**
+  String get noTrips;
+
+  /// No description provided for @noTripsForDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No trips found for this route on {date}.'**
+  String noTripsForDate(String date);
+
+  /// No description provided for @pickAnotherDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick Another Date'**
+  String get pickAnotherDate;
+
+  /// No description provided for @loadMoreTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more departures'**
+  String get loadMoreTrips;
+
+  /// No description provided for @retryTripsPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry loading more trips'**
+  String get retryTripsPage;
+
+  /// No description provided for @previousSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous selection'**
+  String get previousSelection;
+
+  /// No description provided for @myBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'My Bookings'**
+  String get myBookings;
+
+  /// No description provided for @toggleTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle theme'**
+  String get toggleTheme;
+
+  /// No description provided for @selectRouteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select route {route}'**
+  String selectRouteLabel(String route);
+
+  /// No description provided for @selectTravelDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select travel date. Current date: {date}'**
+  String selectTravelDate(String date);
+
+  /// No description provided for @fixedSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed-schedule pilgrim shuttles · TDB'**
+  String get fixedSchedule;
+
+  /// No description provided for @bookingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Book Shuttle Seats'**
+  String get bookingTitle;
+
+  /// No description provided for @pilgrimName.
+  ///
+  /// In en, this message translates to:
+  /// **'Pilgrim Name'**
+  String get pilgrimName;
+
+  /// No description provided for @fullNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter full name'**
+  String get fullNameHint;
+
+  /// No description provided for @phoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number'**
+  String get phoneNumber;
+
+  /// No description provided for @mobileNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'10-digit mobile number'**
+  String get mobileNumberHint;
+
+  /// No description provided for @seatCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of Seats (Max {count})'**
+  String seatCount(int count);
+
+  /// No description provided for @seatCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1 - {count}'**
+  String seatCountHint(int count);
+
+  /// No description provided for @enterSeatCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter number of seats'**
+  String get enterSeatCount;
+
+  /// No description provided for @minSeatsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least 1 seat'**
+  String get minSeatsError;
+
+  /// No description provided for @maxSeatsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot exceed {count} remaining seats'**
+  String maxSeatsError(int count);
+
+  /// No description provided for @tripNoLongerBookable.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip is no longer available for booking.'**
+  String get tripNoLongerBookable;
+
+  /// No description provided for @reserveSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserving Seats...'**
+  String get reserveSeats;
+
+  /// No description provided for @confirmBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Booking'**
+  String get confirmBooking;
+
+  /// No description provided for @discardBookingAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard booking attempt'**
+  String get discardBookingAttempt;
+
+  /// No description provided for @bookingSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmed for {name}. {count} seat(s) reserved.'**
+  String bookingSuccess(String name, int count);
+
+  /// No description provided for @bookingFailedAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking failed. Review the error shown in the booking form.'**
+  String get bookingFailedAnnouncement;
+
+  /// No description provided for @bookingsHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pilgrim bookings.'**
+  String get bookingsHeadline;
+
+  /// No description provided for @bookingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shuttle details and booking status, all in one place.'**
+  String get bookingsSubtitle;
+
+  /// No description provided for @couldNotLoadBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load bookings'**
+  String get couldNotLoadBookings;
+
+  /// No description provided for @noBookingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookings yet'**
+  String get noBookingsTitle;
+
+  /// No description provided for @noBookingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a shuttle from the trips screen and your details will appear here.'**
+  String get noBookingsSubtitle;
+
+  /// No description provided for @departureLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Departure: {date} · {time}'**
+  String departureLabel(String date, String time);
+
+  /// No description provided for @seatsAndBookingId.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats: {count} · Booking {id}'**
+  String seatsAndBookingId(int count, String id);
+
+  /// No description provided for @confirmedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get confirmedStatus;
+
+  /// No description provided for @cancelledStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get cancelledStatus;
+
+  /// No description provided for @cancelBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel booking'**
+  String get cancelBooking;
+
+  /// No description provided for @cancelBookingConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to cancel this booking?'**
+  String get cancelBookingConfirmation;
+
+  /// No description provided for @keepBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep booking'**
+  String get keepBooking;
+
+  /// No description provided for @departedCancellationReason.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip has departed. Its booking can no longer be cancelled.'**
+  String get departedCancellationReason;
+
+  /// No description provided for @dateUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Date unavailable'**
+  String get dateUnavailable;
+
+  /// No description provided for @timeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Time unavailable'**
+  String get timeUnavailable;
+
+  /// No description provided for @backToTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to trips'**
+  String get backToTrips;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageMalayalam.
+  ///
+  /// In en, this message translates to:
+  /// **'മലയാളം'**
+  String get languageMalayalam;
+
+  /// No description provided for @routeNilakkalPamba.
+  ///
+  /// In en, this message translates to:
+  /// **'Nilakkal → Pamba'**
+  String get routeNilakkalPamba;
+
+  /// No description provided for @routePambaNilakkal.
+  ///
+  /// In en, this message translates to:
+  /// **'Pamba → Nilakkal'**
+  String get routePambaNilakkal;
+
+  /// No description provided for @routeChengannurPamba.
+  ///
+  /// In en, this message translates to:
+  /// **'Chengannur → Pamba'**
+  String get routeChengannurPamba;
+
+  /// No description provided for @routeBaseShuttle.
+  ///
+  /// In en, this message translates to:
+  /// **'Base Shuttle'**
+  String get routeBaseShuttle;
+
+  /// No description provided for @routeReturnShuttle.
+  ///
+  /// In en, this message translates to:
+  /// **'Return Shuttle'**
+  String get routeReturnShuttle;
+
+  /// No description provided for @routeRailExpress.
+  ///
+  /// In en, this message translates to:
+  /// **'Rail Express'**
+  String get routeRailExpress;
+
+  /// No description provided for @remainingSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} seats remaining'**
+  String remainingSeats(int count);
+
+  /// No description provided for @departedSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Departed · {count} seats'**
+  String departedSeats(int count);
+
+  /// No description provided for @fullSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Full · 0 seats'**
+  String get fullSeats;
+
+  /// No description provided for @tripFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip Full'**
+  String get tripFull;
+
+  /// No description provided for @departedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Departed'**
+  String get departedStatus;
+
+  /// No description provided for @bookSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Book Seats'**
+  String get bookSeats;
+
+  /// No description provided for @shuttleDeparture.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuttle Departure'**
+  String get shuttleDeparture;
+
+  /// No description provided for @seatsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left'**
+  String seatsLeft(int count);
+
+  /// No description provided for @homeHeadlineStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sacred pilgrim'**
+  String get homeHeadlineStart;
+
+  /// No description provided for @homeHeadlineMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'shuttles'**
+  String get homeHeadlineMiddle;
+
+  /// No description provided for @homeHeadlineEnd.
+  ///
+  /// In en, this message translates to:
+  /// **', together.'**
+  String get homeHeadlineEnd;
+
+  /// No description provided for @tripOriginNilakkal.
+  ///
+  /// In en, this message translates to:
+  /// **'Nilakkal Base'**
+  String get tripOriginNilakkal;
+
+  /// No description provided for @tripOriginPamba.
+  ///
+  /// In en, this message translates to:
+  /// **'Pamba Triveni'**
+  String get tripOriginPamba;
+
+  /// No description provided for @tripDestinationPamba.
+  ///
+  /// In en, this message translates to:
+  /// **'Pamba Triveni'**
+  String get tripDestinationPamba;
+
+  /// No description provided for @tripDestinationNilakkal.
+  ///
+  /// In en, this message translates to:
+  /// **'Nilakkal Base'**
+  String get tripDestinationNilakkal;
+
+  /// No description provided for @tripOriginChengannur.
+  ///
+  /// In en, this message translates to:
+  /// **'Chengannur Station'**
+  String get tripOriginChengannur;
+
+  /// No description provided for @tripNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter pilgrim name (min 2 characters)'**
+  String get tripNameRequired;
+
+  /// No description provided for @phoneRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number is required'**
+  String get phoneRequired;
+
+  /// No description provided for @phoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 10-digit mobile number'**
+  String get phoneInvalid;
+
+  /// No description provided for @decreaseSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease number of seats'**
+  String get decreaseSeats;
+
+  /// No description provided for @increaseSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase number of seats'**
+  String get increaseSeats;
+
+  /// No description provided for @bookingSubmitError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not confirm this booking. Please review the form or try again.'**
+  String get bookingSubmitError;
+
+  /// No description provided for @cancellationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not cancel. Your booking is still confirmed. Please try again.'**
+  String get cancellationFailed;
+
+  /// No description provided for @cancellationSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled.'**
+  String get cancellationSucceeded;
+
+  /// No description provided for @previousMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get previousMonth;
+
+  /// No description provided for @nextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get nextMonth;
+
+  /// No description provided for @previousYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous year'**
+  String get previousYear;
+
+  /// No description provided for @nextYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Next year'**
+  String get nextYear;
+
+  /// No description provided for @chooseMonthYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose month and year'**
+  String get chooseMonthYear;
 }
 
 class _AppLocalizationsDelegate

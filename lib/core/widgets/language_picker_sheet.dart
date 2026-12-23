@@ -8,7 +8,6 @@ abstract final class LanguagePickerSheet {
       <({String code, String label})>[
         (code: 'en', label: 'English'),
         (code: 'ml', label: 'മലയാളം (Malayalam)'),
-        (code: 'hi', label: 'हिन्दी (Hindi)'),
       ];
 
   static Future<void> show(BuildContext context, {required String title}) {
@@ -18,28 +17,40 @@ abstract final class LanguagePickerSheet {
       title: title,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: _languages.map((lang) {
-          final isSelected = lang.code == currentCode;
-          return ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              lang.label,
-              style: TextStyle(
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-            trailing: isSelected
-                ? Icon(
-                    Icons.check_circle_rounded,
-                    color: Theme.of(context).colorScheme.primary,
-                  )
-                : null,
-            onTap: () {
-              context.read<LocaleCubit>().setLocale(Locale(lang.code));
-              Navigator.of(context).pop();
-            },
-          );
-        }).toList(),
+        children:
+            _languages.map((lang) {
+              final isSelected = lang.code == currentCode;
+              return Semantics(
+                button: true,
+                selected: isSelected,
+                label: lang.label,
+                child: ExcludeSemantics(
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      lang.label,
+                      style: TextStyle(
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    trailing:
+                        isSelected
+                            ? Icon(
+                              Icons.check_circle_rounded,
+                              color: Theme.of(context).colorScheme.primary,
+                            )
+                            : null,
+                    onTap: () async {
+                      await context.read<LocaleCubit>().setLocale(
+                        Locale(lang.code),
+                      );
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                  ),
+                ),
+              );
+            }).toList(),
       ),
     );
   }

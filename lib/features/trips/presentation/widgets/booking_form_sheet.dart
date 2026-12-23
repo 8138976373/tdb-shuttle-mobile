@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tdb_shuttle_mobile/core/core.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/entities/booking.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/entities/shuttle_route.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/entities/trip.dart';
 import 'package:tdb_shuttle_mobile/features/trips/presentation/bloc/booking_cubit.dart';
+import 'package:tdb_shuttle_mobile/l10n/generated/app_localizations.dart';
 
 class BookingFormSheet extends StatefulWidget {
   const BookingFormSheet({
@@ -25,9 +29,10 @@ class BookingFormSheet extends StatefulWidget {
     BookingCubit? cubit,
     DateTime Function()? clock,
   }) {
+    final l10n = AppLocalizations.of(context);
     return AppBottomSheet.show<BookingConfirmation>(
       context,
-      title: 'Book Shuttle Seats',
+      title: l10n.bookingTitle,
       child: BlocProvider<BookingCubit>(
         create: (_) => cubit ?? sl<BookingCubit>(),
         child: BookingFormSheet(trip: trip, route: route, clock: clock),
@@ -59,15 +64,16 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
 
   String? _validateSeats(String? raw) {
     final normalized = DigitNormalizer.normalize(raw?.trim() ?? '');
+    final l10n = AppLocalizations.of(context);
     if (normalized.isEmpty) {
-      return 'Enter number of seats';
+      return l10n.enterSeatCount;
     }
     final count = int.tryParse(normalized);
     if (count == null || count < 1) {
-      return 'Enter at least 1 seat';
+      return l10n.minSeatsError;
     }
     if (count > widget.trip.remainingSeats) {
-      return 'Cannot exceed ${widget.trip.remainingSeats} remaining seats';
+      return l10n.maxSeatsError(widget.trip.remainingSeats);
     }
     return null;
   }
@@ -88,7 +94,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
     if (widget.trip.isFull || widget.trip.hasDeparted(now)) {
       AppSnackbar.showError(
         context,
-        'This trip is no longer available for booking.',
+        AppLocalizations.of(context).tripNoLongerBookable,
       );
       Navigator.of(context).pop();
       return;
@@ -121,12 +127,26 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final timeLabel = DateTimeUtil.formatTime12h(widget.trip.departureTime);
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final timeLabel = DateTimeUtil.formatTime12h(
+      widget.trip.departureTime,
+      locale: locale,
+    );
 
     return BlocConsumer<BookingCubit, BookingState>(
       listener: (context, state) {
         if (state.status.isSuccess && state.confirmation != null) {
+          FocusScope.of(context).unfocus();
           Navigator.of(context).pop(state.confirmation);
+        } else if (state.status.isFailure) {
+          unawaited(
+            SemanticsService.sendAnnouncement(
+              View.of(context),
+              state.errorMessage ?? l10n.bookingFailedAnnouncement,
+              Directionality.of(context),
+            ),
+          );
         }
       },
       builder: (context, state) {
@@ -155,23 +175,20 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                   ),
                   child: Row(
                     children: <Widget>[
-                      Icon(
-                        Icons.directions_bus_rounded,
-                        color: colors.primary,
-                      ),
+                      Icon(Icons.directions_bus_rounded, color: colors.primary),
                       const SizedBox(width: DesignTokens.spaceSm),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              widget.route.name,
+                              _bookingRouteName(widget.route.id, l10n),
                               style: context.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                             Text(
-                              '$timeLabel IST • ${widget.trip.coachCode}',
+                              '${DateTimeUtil.formatShort(widget.trip.departureTime, locale: locale)} · $timeLabel IST • ${widget.trip.coachCode}',
                               style: context.textTheme.bodySmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
@@ -191,7 +208,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                           ),
                         ),
                         child: Text(
-                          '${widget.trip.remainingSeats} left',
+                          l10n.seatsLeft(widget.trip.remainingSeats),
                           style: TextStyle(
                             color: colors.primary,
                             fontWeight: FontWeight.w800,
@@ -203,7 +220,13 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                   ),
                 ),
                 if (state.status.isFailure && state.errorMessage != null)
-                  AppErrorBanner(message: state.errorMessage!),
+                  Semantics(
+                    liveRegion: true,
+                    label: state.errorMessage ?? l10n.bookingFailedAnnouncement,
+                    child: AppErrorBanner(
+                      message: state.errorMessage ?? l10n.bookingSubmitError,
+                    ),
+                  ),
                 if (state.status.isFailure)
                   TextButton(
                     key: const ValueKey<String>('discard_booking_attempt_btn'),
@@ -221,43 +244,48 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       }
                       if (context.mounted) Navigator.of(context).pop();
                     },
-                    child: const Text('Discard booking attempt'),
+                    child: Text(l10n.discardBookingAttempt),
                   ),
                 AppTextField(
                   key: const ValueKey<String>('booking_name_field'),
                   fieldKey: _nameKey,
-                  label: 'Pilgrim Name',
+                  label: l10n.pilgrimName,
                   labelIcon: Icons.person_outline_rounded,
-                  hintText: 'Enter full name',
+                  hintText: l10n.fullNameHint,
                   controller: _nameController,
                   autofillHints: const <String>[AutofillHints.name],
                   serverErrorText: state.fieldError('pilgrimName'),
-                  onChanged: (_) =>
-                      context.read<BookingCubit>().clearFieldError('pilgrimName'),
-                  validator: (v) => AppValidators.requiredText(
-                    v,
-                    message: 'Enter pilgrim name (min 2 characters)',
-                    minLength: 2,
-                    maxLength: 80,
-                  ),
+                  onChanged:
+                      (_) => context.read<BookingCubit>().clearFieldError(
+                        'pilgrimName',
+                      ),
+                  validator:
+                      (v) => AppValidators.requiredText(
+                        v,
+                        message: l10n.tripNameRequired,
+                        minLength: 2,
+                        maxLength: 80,
+                      ),
                 ),
                 AppTextField(
                   key: const ValueKey<String>('booking_phone_field'),
                   fieldKey: _phoneKey,
-                  label: 'Phone Number',
+                  label: l10n.phoneNumber,
                   labelIcon: Icons.phone_outlined,
-                  hintText: '10-digit mobile number',
+                  hintText: l10n.mobileNumberHint,
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   autofillHints: const <String>[AutofillHints.telephoneNumber],
                   serverErrorText: state.fieldError('phone'),
-                  onChanged: (_) =>
-                      context.read<BookingCubit>().clearFieldError('phone'),
-                  validator: (v) => AppValidators.indianPhone(
-                    v,
-                    requiredMessage: 'Phone number is required',
-                    invalidMessage: 'Enter a valid 10-digit mobile number',
-                  ),
+                  onChanged:
+                      (_) =>
+                          context.read<BookingCubit>().clearFieldError('phone'),
+                  validator:
+                      (v) => AppValidators.indianPhone(
+                        v,
+                        requiredMessage: l10n.phoneRequired,
+                        invalidMessage: l10n.phoneInvalid,
+                      ),
                 ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,10 +294,11 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                       child: AppTextField(
                         key: const ValueKey<String>('booking_seats_field'),
                         fieldKey: _seatsKey,
-                        label:
-                            'Number of Seats (Max ${widget.trip.remainingSeats})',
+                        label: l10n.seatCount(widget.trip.remainingSeats),
                         labelIcon: Icons.event_seat_outlined,
-                        hintText: '1 - ${widget.trip.remainingSeats}',
+                        hintText: l10n.seatCountHint(
+                          widget.trip.remainingSeats,
+                        ),
                         controller: _seatsController,
                         keyboardType: TextInputType.number,
                         serverErrorText: state.fieldError('seats'),
@@ -290,8 +319,9 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                             key: const ValueKey<String>('seats_decrement_btn'),
                             onPressed:
                                 state.status.isSubmitting || currentSeats <= 1
-                                ? null
-                                : () => _stepSeats(-1),
+                                    ? null
+                                    : () => _stepSeats(-1),
+                            tooltip: l10n.decreaseSeats,
                             icon: const Icon(Icons.remove_rounded, size: 18),
                           ),
                           const SizedBox(width: 4),
@@ -299,9 +329,11 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                             key: const ValueKey<String>('seats_increment_btn'),
                             onPressed:
                                 state.status.isSubmitting ||
-                                    currentSeats >= widget.trip.remainingSeats
-                                ? null
-                                : () => _stepSeats(1),
+                                        currentSeats >=
+                                            widget.trip.remainingSeats
+                                    ? null
+                                    : () => _stepSeats(1),
+                            tooltip: l10n.increaseSeats,
                             icon: const Icon(Icons.add_rounded, size: 18),
                           ),
                         ],
@@ -323,9 +355,10 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                   ),
                 AppButton(
                   key: const ValueKey<String>('confirm_booking_btn'),
-                  label: state.status.isSubmitting
-                      ? 'Reserving Seats...'
-                      : 'Confirm Booking',
+                  label:
+                      state.status.isSubmitting
+                          ? l10n.reserveSeats
+                          : l10n.confirmBooking,
                   icon: Icons.check_circle_outline_rounded,
                   isLoading: state.status.isSubmitting,
                   onPressed: _submit,
@@ -338,3 +371,11 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
     );
   }
 }
+
+String _bookingRouteName(String routeId, AppLocalizations l10n) =>
+    switch (routeId) {
+      'NLK-PMB' => l10n.routeNilakkalPamba,
+      'PMB-NLK' => l10n.routePambaNilakkal,
+      'CNG-PMB' => l10n.routeChengannurPamba,
+      _ => routeId,
+    };
