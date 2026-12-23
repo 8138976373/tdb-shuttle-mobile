@@ -53,6 +53,9 @@ class BookingCubit extends Cubit<BookingState> {
   BookingCubit(this._createBooking) : super(const BookingState());
 
   final CreateBookingUseCase _createBooking;
+  String? _pendingKey;
+  String? _pendingFingerprint;
+  int _keySequence = 0;
 
   void clearFieldError(String field) {
     if (!state.fieldErrors.containsKey(field)) {
@@ -75,12 +78,20 @@ class BookingCubit extends Cubit<BookingState> {
     emit(state.copyWith(status: SubmitStatus.submitting, clearErrors: true));
 
     final normalizedPhone = PhoneNormalizer.normalizeIndianMobile(phone);
+    final normalizedName = pilgrimName.trim();
+    final fingerprint = '$tripId|$normalizedName|$normalizedPhone|$seats';
+    if (_pendingFingerprint != fingerprint) {
+      _keySequence++;
+      _pendingFingerprint = fingerprint;
+      _pendingKey = 'booking-${DateTime.now().microsecondsSinceEpoch}-$_keySequence';
+    }
     final result = await _createBooking(
       CreateBookingParams(
         tripId: tripId,
-        pilgrimName: pilgrimName.trim(),
+        pilgrimName: normalizedName,
         phone: normalizedPhone,
         seats: seats,
+        idempotencyKey: _pendingKey!,
       ),
     );
 
@@ -90,6 +101,8 @@ class BookingCubit extends Cubit<BookingState> {
 
     result.when(
       onSuccess: (confirmation) {
+        _pendingKey = null;
+        _pendingFingerprint = null;
         emit(
           state.copyWith(
             status: SubmitStatus.success,

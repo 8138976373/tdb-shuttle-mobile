@@ -39,6 +39,7 @@ class TripRepositoryImpl extends BaseRepository implements TripRepository {
     required String pilgrimName,
     required String phone,
     required int seats,
+    required String idempotencyKey,
   }) {
     return guard(
       () => _dataSource.bookSeats(
@@ -46,6 +47,7 @@ class TripRepositoryImpl extends BaseRepository implements TripRepository {
         pilgrimName: pilgrimName,
         phone: phone,
         seats: seats,
+        idempotencyKey: idempotencyKey,
       ),
     );
   }

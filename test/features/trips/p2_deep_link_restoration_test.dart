@@ -69,6 +69,7 @@ class _ControlledLatencyTripRepository implements TripRepository {
     required String pilgrimName,
     required String phone,
     required int seats,
+    required String idempotencyKey,
   }) {
     throw UnimplementedError();
   }

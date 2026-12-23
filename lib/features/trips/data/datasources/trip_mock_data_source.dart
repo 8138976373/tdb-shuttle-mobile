@@ -20,6 +20,7 @@ abstract interface class TripMockDataSource {
     required String pilgrimName,
     required String phone,
     required int seats,
+    required String idempotencyKey,
   });
 }
 
@@ -88,6 +89,7 @@ class TripMockDataSourceImpl implements TripMockDataSource {
     required String pilgrimName,
     required String phone,
     required int seats,
+    required String idempotencyKey,
   }) async {
     final response = await _api.post<BookingConfirmation>(
       '/bookings',
@@ -97,6 +99,7 @@ class TripMockDataSourceImpl implements TripMockDataSource {
         'phone': phone,
         'seats': seats,
       },
+      headers: <String, String>{'Idempotency-Key': idempotencyKey},
       parser: (raw) {
         final map = Map<String, dynamic>.from(raw as Map);
         final bookingMap = Map<String, dynamic>.from(map['booking'] as Map);

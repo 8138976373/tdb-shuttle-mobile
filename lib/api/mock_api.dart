@@ -92,6 +92,7 @@ class MockApi {
 
   int _totalRequests = 0;
   int _failedRequests = 0;
+  MockApiException Function(int latencyMs)? nextForcedResponseFailure;
 
   MockNetworkConfig get config => _simulator.config;
   set config(MockNetworkConfig newConfig) {
@@ -117,6 +118,7 @@ class MockApi {
     store.reset();
     _totalRequests = 0;
     _failedRequests = 0;
+    nextForcedResponseFailure = null;
   }
 
   /// Registers a custom route handler, e.g. `registerRoute(MockHttpMethod.post, '/trips/:id/book', ...)`.
@@ -297,6 +299,11 @@ class MockApi {
           latencyMs: latencyMs,
         );
         store.writeIdempotentResponse(compositeKey, executed.payload);
+        final responseFailure = nextForcedResponseFailure;
+        if (responseFailure != null) {
+          nextForcedResponseFailure = null;
+          throw responseFailure(latencyMs);
+        }
         return MockApiResponse<T>(
           data: parser(executed.payload),
           statusCode: executed.statusCode,

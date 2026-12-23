@@ -19,5 +19,6 @@ abstract interface class TripRepository {
     required String pilgrimName,
     required String phone,
     required int seats,
+    required String idempotencyKey,
   });
 }
