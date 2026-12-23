@@ -19,6 +19,55 @@ import 'package:tdb_shuttle_mobile/l10n/generated/app_localizations.dart';
 void main() {
   final fixedNow = DateTime(2026, 12, 23, 10);
 
+  test('booking idempotency key survives BookingCubit recreation', () async {
+    final storage = InMemorySecureLocalStorage();
+    final api = MockApi(
+      config: const MockNetworkConfig(
+        minDelayMs: 0,
+        maxDelayMs: 0,
+        failureRate: 0,
+      ),
+    );
+    registerShuttleMockRoutes(api, clock: () => fixedNow);
+    final repository = TripRepositoryImpl(TripMockDataSourceImpl(api));
+    api.nextForcedResponseFailure =
+        (latency) => MockApiException.timeout(latencyMs: latency);
+
+    final firstCubit = BookingCubit(
+      CreateBookingUseCase(repository),
+      storage: storage,
+    );
+    await firstCubit.submit(
+      tripId: 'trip_np_10seats',
+      pilgrimName: 'Ayyappa Pilgrim',
+      phone: '9876543210',
+      seats: 1,
+    );
+    expect(firstCubit.state.status, SubmitStatus.failure);
+    expect(
+      await storage.readJson(StorageKeys.pendingBookingAttempts),
+      isNotEmpty,
+    );
+    await firstCubit.close();
+
+    final recreatedCubit = BookingCubit(
+      CreateBookingUseCase(repository),
+      storage: storage,
+    );
+    await recreatedCubit.submit(
+      tripId: 'trip_np_10seats',
+      pilgrimName: 'Ayyappa Pilgrim',
+      phone: '9876543210',
+      seats: 1,
+    );
+
+    expect(recreatedCubit.state.status, SubmitStatus.success);
+    expect(api.store.count('bookings'), 1);
+    expect(api.store.findById('trips', 'trip_np_10seats')?['remainingSeats'], 9);
+    expect(await storage.readJson(StorageKeys.pendingBookingAttempts), isNull);
+    await recreatedCubit.close();
+  });
+
   ({
     MockApi api,
     TripListBloc tripListBloc,

@@ -306,25 +306,38 @@ class MockApi {
           );
         }
 
-        final execution = _executeRoute(
-          method: method,
-          path: path,
-          queryParameters: effectiveQuery,
-          body: body,
-          headers: effectiveHeaders,
-          latencyMs: latencyMs,
-        ).then((executed) {
-          store.writeIdempotentResponse(compositeKey, executed.payload);
-          return executed;
-        });
+        final completion = Completer<
+          ({dynamic payload, int statusCode, Map<String, dynamic> meta})
+        >();
+        final execution = completion.future;
         _idempotentInFlight[compositeKey] = execution;
+        unawaited(
+          Future<void>(() async {
+            try {
+              final executed = await _executeRoute(
+                method: method,
+                path: path,
+                queryParameters: effectiveQuery,
+                body: body,
+                headers: effectiveHeaders,
+                latencyMs: latencyMs,
+              );
+              store.writeIdempotentResponse(compositeKey, executed.payload);
+              completion.complete(executed);
+            } catch (error, stackTrace) {
+              completion.completeError(error, stackTrace);
+            }
+          }),
+        );
         late final ({dynamic payload, int statusCode, Map<String, dynamic> meta})
         executed;
         try {
           executed = await execution;
         } finally {
           if (identical(_idempotentInFlight[compositeKey], execution)) {
-            _idempotentInFlight.remove(compositeKey);
+            unawaited(
+              _idempotentInFlight.remove(compositeKey)?.then<void>((_) {}),
+            );
           }
         }
         final responseFailure = nextForcedResponseFailure;

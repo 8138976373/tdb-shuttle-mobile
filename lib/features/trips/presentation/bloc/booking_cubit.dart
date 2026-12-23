@@ -40,9 +40,10 @@ class BookingState extends Equatable {
       status: status ?? this.status,
       confirmation: confirmation ?? this.confirmation,
       errorMessage: clearErrors ? null : (errorMessage ?? this.errorMessage),
-      fieldErrors: clearErrors
-          ? const <String, List<String>>{}
-          : (fieldErrors ?? this.fieldErrors),
+      fieldErrors:
+          clearErrors
+              ? const <String, List<String>>{}
+              : (fieldErrors ?? this.fieldErrors),
     );
   }
 
@@ -62,7 +63,6 @@ class BookingCubit extends Cubit<BookingState> {
 
   final CreateBookingUseCase _createBooking;
   final SecureLocalStorage? _storage;
-  String? _pendingKey;
   String? _pendingFingerprint;
   int _keySequence = 0;
 
@@ -94,18 +94,18 @@ class BookingCubit extends Cubit<BookingState> {
       phone: normalizedPhone,
       seats: seats,
     );
-    final attempts = await _storage?.readJson(
-      StorageKeys.pendingBookingAttempts,
-    ) ?? <String, dynamic>{};
+    final attempts =
+        await _storage?.readJson(StorageKeys.pendingBookingAttempts) ??
+        <String, dynamic>{};
     var key = attempts[fingerprint]?.toString();
     if (key == null || key.isEmpty) {
       _keySequence++;
-      key = 'booking-${DateTime.now().microsecondsSinceEpoch}-$_keySequence-${Random.secure().nextInt(1 << 32)}';
+      key =
+          'booking-${DateTime.now().microsecondsSinceEpoch}-$_keySequence-${Random.secure().nextInt(1 << 32)}';
       attempts[fingerprint] = key;
       await _storage?.writeJson(StorageKeys.pendingBookingAttempts, attempts);
     }
     _pendingFingerprint = fingerprint;
-    _pendingKey = key;
     final result = await _createBooking(
       CreateBookingParams(
         tripId: tripId,
@@ -116,17 +116,15 @@ class BookingCubit extends Cubit<BookingState> {
       ),
     );
 
+    if (result.isSuccess) {
+      await _clearPersistedAttempt(fingerprint);
+    }
     if (isClosed) {
       return;
     }
 
-    if (result.isSuccess) {
-      await _clearPersistedAttempt(fingerprint);
-    }
-
     result.when(
       onSuccess: (confirmation) {
-        _pendingKey = null;
         _pendingFingerprint = null;
         emit(
           state.copyWith(
@@ -161,10 +159,11 @@ class BookingCubit extends Cubit<BookingState> {
       seats: seats,
     );
     await _clearPersistedAttempt(fingerprint);
-    if (_pendingFingerprint == fingerprint) {
-      _pendingFingerprint = null;
-      _pendingKey = null;
+    final previousFingerprint = _pendingFingerprint;
+    if (previousFingerprint != null && previousFingerprint != fingerprint) {
+      await _clearPersistedAttempt(previousFingerprint);
     }
+    _pendingFingerprint = null;
   }
 
   String _fingerprint({
@@ -172,14 +171,14 @@ class BookingCubit extends Cubit<BookingState> {
     required String pilgrimName,
     required String phone,
     required int seats,
-  }) => sha256
-      .convert(utf8.encode(jsonEncode(<Object?>[
-        tripId,
-        pilgrimName.trim(),
-        phone,
-        seats,
-      ])))
-      .toString();
+  }) =>
+      sha256
+          .convert(
+            utf8.encode(
+              jsonEncode(<Object?>[tripId, pilgrimName.trim(), phone, seats]),
+            ),
+          )
+          .toString();
 
   Future<void> _clearPersistedAttempt(String fingerprint) async {
     final storage = _storage;
