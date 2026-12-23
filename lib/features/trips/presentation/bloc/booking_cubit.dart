@@ -1,6 +1,12 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tdb_shuttle_mobile/core/bloc/base_status.dart';
+import 'package:tdb_shuttle_mobile/core/constants/storage_keys.dart';
+import 'package:tdb_shuttle_mobile/core/storage/secure_local_storage.dart';
 import 'package:tdb_shuttle_mobile/core/utils/phone_normalizer.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/entities/booking.dart';
 import 'package:tdb_shuttle_mobile/features/trips/domain/usecases/create_booking_usecase.dart';
@@ -50,9 +56,12 @@ class BookingState extends Equatable {
 }
 
 class BookingCubit extends Cubit<BookingState> {
-  BookingCubit(this._createBooking) : super(const BookingState());
+  BookingCubit(this._createBooking, {SecureLocalStorage? storage})
+    : _storage = storage,
+      super(const BookingState());
 
   final CreateBookingUseCase _createBooking;
+  final SecureLocalStorage? _storage;
   String? _pendingKey;
   String? _pendingFingerprint;
   int _keySequence = 0;
@@ -79,24 +88,40 @@ class BookingCubit extends Cubit<BookingState> {
 
     final normalizedPhone = PhoneNormalizer.normalizeIndianMobile(phone);
     final normalizedName = pilgrimName.trim();
-    final fingerprint = '$tripId|$normalizedName|$normalizedPhone|$seats';
-    if (_pendingFingerprint != fingerprint) {
+    final fingerprint = _fingerprint(
+      tripId: tripId,
+      pilgrimName: normalizedName,
+      phone: normalizedPhone,
+      seats: seats,
+    );
+    final attempts = await _storage?.readJson(
+      StorageKeys.pendingBookingAttempts,
+    ) ?? <String, dynamic>{};
+    var key = attempts[fingerprint]?.toString();
+    if (key == null || key.isEmpty) {
       _keySequence++;
-      _pendingFingerprint = fingerprint;
-      _pendingKey = 'booking-${DateTime.now().microsecondsSinceEpoch}-$_keySequence';
+      key = 'booking-${DateTime.now().microsecondsSinceEpoch}-$_keySequence-${Random.secure().nextInt(1 << 32)}';
+      attempts[fingerprint] = key;
+      await _storage?.writeJson(StorageKeys.pendingBookingAttempts, attempts);
     }
+    _pendingFingerprint = fingerprint;
+    _pendingKey = key;
     final result = await _createBooking(
       CreateBookingParams(
         tripId: tripId,
         pilgrimName: normalizedName,
         phone: normalizedPhone,
         seats: seats,
-        idempotencyKey: _pendingKey!,
+        idempotencyKey: key,
       ),
     );
 
     if (isClosed) {
       return;
+    }
+
+    if (result.isSuccess) {
+      await _clearPersistedAttempt(fingerprint);
     }
 
     result.when(
@@ -121,5 +146,51 @@ class BookingCubit extends Cubit<BookingState> {
         );
       },
     );
+  }
+
+  Future<void> cancelPendingAttempt({
+    required String tripId,
+    required String pilgrimName,
+    required String phone,
+    required int seats,
+  }) async {
+    final fingerprint = _fingerprint(
+      tripId: tripId,
+      pilgrimName: pilgrimName,
+      phone: PhoneNormalizer.normalizeIndianMobile(phone),
+      seats: seats,
+    );
+    await _clearPersistedAttempt(fingerprint);
+    if (_pendingFingerprint == fingerprint) {
+      _pendingFingerprint = null;
+      _pendingKey = null;
+    }
+  }
+
+  String _fingerprint({
+    required String tripId,
+    required String pilgrimName,
+    required String phone,
+    required int seats,
+  }) => sha256
+      .convert(utf8.encode(jsonEncode(<Object?>[
+        tripId,
+        pilgrimName.trim(),
+        phone,
+        seats,
+      ])))
+      .toString();
+
+  Future<void> _clearPersistedAttempt(String fingerprint) async {
+    final storage = _storage;
+    if (storage == null) return;
+    final attempts = await storage.readJson(StorageKeys.pendingBookingAttempts);
+    if (attempts == null || !attempts.containsKey(fingerprint)) return;
+    attempts.remove(fingerprint);
+    if (attempts.isEmpty) {
+      await storage.delete(StorageKeys.pendingBookingAttempts);
+    } else {
+      await storage.writeJson(StorageKeys.pendingBookingAttempts, attempts);
+    }
   }
 }

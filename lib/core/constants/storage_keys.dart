@@ -6,4 +6,5 @@ abstract final class StorageKeys {
   static const String cachedUser = 'tdb_cached_user';
   static const String selectedRouteId = 'tdb_selected_route_id';
   static const String selectedDateIso = 'tdb_selected_date_iso';
+  static const String pendingBookingAttempts = 'tdb_pending_booking_attempts';
 }

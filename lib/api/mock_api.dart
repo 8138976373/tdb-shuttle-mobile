@@ -89,6 +89,10 @@ class MockApi {
   final MockNetworkSimulator _simulator;
   final Future<String?> Function()? _authTokenReader;
   final List<_RegisteredRoute> _routes = <_RegisteredRoute>[];
+  final Map<
+    String,
+    Future<({dynamic payload, int statusCode, Map<String, dynamic> meta})>
+  > _idempotentInFlight = {};
 
   int _totalRequests = 0;
   int _failedRequests = 0;
@@ -119,6 +123,7 @@ class MockApi {
     _totalRequests = 0;
     _failedRequests = 0;
     nextForcedResponseFailure = null;
+    _idempotentInFlight.clear();
   }
 
   /// Registers a custom route handler, e.g. `registerRoute(MockHttpMethod.post, '/trips/:id/book', ...)`.
@@ -290,15 +295,38 @@ class MockApi {
           );
         }
 
-        final executed = await _executeRoute(
+        final existingExecution = _idempotentInFlight[compositeKey];
+        if (existingExecution != null) {
+          final executed = await existingExecution;
+          return MockApiResponse<T>(
+            data: parser(executed.payload),
+            statusCode: executed.statusCode,
+            latencyMs: latencyMs,
+            meta: const <String, dynamic>{'idempotentReplay': true},
+          );
+        }
+
+        final execution = _executeRoute(
           method: method,
           path: path,
           queryParameters: effectiveQuery,
           body: body,
           headers: effectiveHeaders,
           latencyMs: latencyMs,
-        );
-        store.writeIdempotentResponse(compositeKey, executed.payload);
+        ).then((executed) {
+          store.writeIdempotentResponse(compositeKey, executed.payload);
+          return executed;
+        });
+        _idempotentInFlight[compositeKey] = execution;
+        late final ({dynamic payload, int statusCode, Map<String, dynamic> meta})
+        executed;
+        try {
+          executed = await execution;
+        } finally {
+          if (identical(_idempotentInFlight[compositeKey], execution)) {
+            _idempotentInFlight.remove(compositeKey);
+          }
+        }
         final responseFailure = nextForcedResponseFailure;
         if (responseFailure != null) {
           nextForcedResponseFailure = null;
