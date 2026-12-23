@@ -7,11 +7,14 @@ import 'package:tdb_shuttle_mobile/core/network/dio_client.dart';
 import 'package:tdb_shuttle_mobile/core/router/app_router.dart';
 import 'package:tdb_shuttle_mobile/core/services/connectivity_service.dart';
 import 'package:tdb_shuttle_mobile/core/storage/secure_local_storage.dart';
-import 'package:tdb_shuttle_mobile/features/shell/data/datasources/system_mock_data_source.dart';
-import 'package:tdb_shuttle_mobile/features/shell/data/repositories/system_repository_impl.dart';
-import 'package:tdb_shuttle_mobile/features/shell/domain/repositories/system_repository.dart';
-import 'package:tdb_shuttle_mobile/features/shell/domain/usecases/ping_mock_api_usecase.dart';
-import 'package:tdb_shuttle_mobile/features/shell/presentation/bloc/shell_bloc.dart';
+import 'package:tdb_shuttle_mobile/features/trips/data/datasources/trip_mock_data_source.dart';
+import 'package:tdb_shuttle_mobile/features/trips/data/repositories/trip_repository_impl.dart';
+import 'package:tdb_shuttle_mobile/features/trips/domain/repositories/trip_repository.dart';
+import 'package:tdb_shuttle_mobile/features/trips/domain/usecases/create_booking_usecase.dart';
+import 'package:tdb_shuttle_mobile/features/trips/domain/usecases/get_routes_usecase.dart';
+import 'package:tdb_shuttle_mobile/features/trips/domain/usecases/get_trips_usecase.dart';
+import 'package:tdb_shuttle_mobile/features/trips/presentation/bloc/booking_cubit.dart';
+import 'package:tdb_shuttle_mobile/features/trips/presentation/bloc/trip_list_bloc.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -20,20 +23,18 @@ Future<void> configureDependencies() async {
   await secureStorage.init();
 
   sl
-    // Secured Local Storage (Keychain on iOS/macOS, EncryptedSharedPreferences on Android)
     ..registerSingleton<SecureLocalStorage>(secureStorage)
     ..registerLazySingleton<ConnectivityService>(ConnectivityService.new)
-    // In-memory Mock API (200–1500ms random latency + unreliable network)
-    ..registerLazySingleton<MockApi>(
-      () => MockApi(
+    ..registerLazySingleton<MockApi>(() {
+      final api = MockApi(
         authTokenReader: () => sl<SecureLocalStorage>().readAccessToken(),
-      ),
-    )
-    // Real HTTP Dio Client (ready when remote backend endpoints are added)
+      );
+      registerShuttleMockRoutes(api);
+      return api;
+    })
     ..registerLazySingleton<DioClient>(
       () => DioClient(secureStorage: sl<SecureLocalStorage>()),
     )
-    // Global Cubits & Router
     ..registerLazySingleton<ThemeCubit>(
       () => ThemeCubit(sl<SecureLocalStorage>()),
     )
@@ -44,20 +45,29 @@ Future<void> configureDependencies() async {
       () => ConnectivityCubit(sl<ConnectivityService>()),
     )
     ..registerLazySingleton<AppRouter>(AppRouter.new)
-    // Starter Shell Feature (Clean Architecture reference slice)
-    ..registerLazySingleton<SystemMockDataSource>(
-      () => SystemMockDataSourceImpl(sl<MockApi>()),
+    // P1: Trips & Booking feature
+    ..registerLazySingleton<TripMockDataSource>(
+      () => TripMockDataSourceImpl(sl<MockApi>()),
     )
-    ..registerLazySingleton<SystemRepository>(
-      () => SystemRepositoryImpl(sl<SystemMockDataSource>()),
+    ..registerLazySingleton<TripRepository>(
+      () => TripRepositoryImpl(sl<TripMockDataSource>()),
     )
-    ..registerLazySingleton<PingMockApiUseCase>(
-      () => PingMockApiUseCase(sl<SystemRepository>()),
+    ..registerLazySingleton<GetRoutesUseCase>(
+      () => GetRoutesUseCase(sl<TripRepository>()),
     )
-    ..registerFactory<ShellBloc>(
-      () => ShellBloc(
-        pingMockApi: sl<PingMockApiUseCase>(),
-        mockApi: sl<MockApi>(),
+    ..registerLazySingleton<GetTripsUseCase>(
+      () => GetTripsUseCase(sl<TripRepository>()),
+    )
+    ..registerLazySingleton<CreateBookingUseCase>(
+      () => CreateBookingUseCase(sl<TripRepository>()),
+    )
+    ..registerFactory<TripListBloc>(
+      () => TripListBloc(
+        getRoutes: sl<GetRoutesUseCase>(),
+        getTrips: sl<GetTripsUseCase>(),
       ),
+    )
+    ..registerFactory<BookingCubit>(
+      () => BookingCubit(sl<CreateBookingUseCase>()),
     );
 }
