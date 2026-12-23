@@ -73,6 +73,12 @@ class _ControlledLatencyTripRepository implements TripRepository {
   }) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<Result<List<Booking>>> getBookings() => throw UnimplementedError();
+
+  @override
+  Future<Result<BookingCancellation>> cancelBooking(String bookingId) => throw UnimplementedError();
 }
 
 void main() {

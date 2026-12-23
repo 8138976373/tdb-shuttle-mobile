@@ -5,6 +5,7 @@ import 'package:tdb_shuttle_mobile/core/di/injection.dart';
 import 'package:tdb_shuttle_mobile/core/router/app_routes.dart';
 import 'package:tdb_shuttle_mobile/core/router/deep_link_parser.dart';
 import 'package:tdb_shuttle_mobile/features/trips/presentation/bloc/trip_list_bloc.dart';
+import 'package:tdb_shuttle_mobile/features/trips/presentation/screens/my_bookings_screen.dart';
 import 'package:tdb_shuttle_mobile/features/trips/presentation/screens/trips_screen.dart';
 
 class AppRouter {
@@ -42,6 +43,10 @@ class AppRouter {
             child: _DeepLinkTripsHost(target: target),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.bookings,
+        builder: (context, state) => const MyBookingsScreen(),
       ),
     ],
   );

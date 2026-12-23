@@ -171,7 +171,7 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                               ),
                             ),
                             Text(
-                              '$timeLabel • ${widget.trip.coachCode}',
+                              '$timeLabel IST • ${widget.trip.coachCode}',
                               style: context.textTheme.bodySmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
