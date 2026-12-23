@@ -147,5 +147,41 @@ void main() {
       expect(second.meta['idempotentReplay'], isTrue);
       expect(api.store.count('bookings'), 1);
     });
+
+    test('concurrent duplicate Idempotency-Key executes route once', () async {
+      final api = MockApi(
+        config: const MockNetworkConfig(
+          minDelayMs: 0,
+          maxDelayMs: 0,
+          failureRate: 0,
+        ),
+      );
+      var executions = 0;
+      api.registerRoute(MockHttpMethod.post, '/slow-booking', (_) async {
+        executions++;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return <String, dynamic>{'id': 'booking-1'};
+      });
+
+      Future<MockApiResponse<Map<String, dynamic>>> submit() => api.post(
+        '/slow-booking',
+        headers: const <String, String>{'Idempotency-Key': 'same-attempt'},
+        body: const <String, dynamic>{'tripId': 'trip-1'},
+        parser: (raw) => Map<String, dynamic>.from(raw as Map),
+      );
+
+      final responses = await Future.wait(<Future<MockApiResponse<Map<String, dynamic>>>>[
+        submit(),
+        submit(),
+      ]);
+
+      expect(executions, 1);
+      expect(responses[0].data['id'], 'booking-1');
+      expect(responses[1].data['id'], 'booking-1');
+      expect(
+        responses.where((response) => response.meta['idempotentReplay'] == true),
+        hasLength(1),
+      );
+    });
   });
 }

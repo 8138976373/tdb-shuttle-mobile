@@ -69,6 +69,9 @@ Future<void> configureDependencies() async {
       ),
     )
     ..registerFactory<BookingCubit>(
-      () => BookingCubit(sl<CreateBookingUseCase>()),
+      () => BookingCubit(
+        sl<CreateBookingUseCase>(),
+        storage: sl<SecureLocalStorage>(),
+      ),
     );
 }

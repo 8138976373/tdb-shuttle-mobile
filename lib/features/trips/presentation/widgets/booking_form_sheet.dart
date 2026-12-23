@@ -204,6 +204,25 @@ class _BookingFormSheetState extends State<BookingFormSheet> {
                 ),
                 if (state.status.isFailure && state.errorMessage != null)
                   AppErrorBanner(message: state.errorMessage!),
+                if (state.status.isFailure)
+                  TextButton(
+                    key: const ValueKey<String>('discard_booking_attempt_btn'),
+                    onPressed: () async {
+                      final seats = int.tryParse(
+                        DigitNormalizer.normalize(_seatsController.text.trim()),
+                      );
+                      if (seats != null) {
+                        await context.read<BookingCubit>().cancelPendingAttempt(
+                          tripId: widget.trip.id,
+                          pilgrimName: _nameController.text,
+                          phone: _phoneController.text,
+                          seats: seats,
+                        );
+                      }
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                    child: const Text('Discard booking attempt'),
+                  ),
                 AppTextField(
                   key: const ValueKey<String>('booking_name_field'),
                   fieldKey: _nameKey,
