@@ -11,7 +11,6 @@ class LocaleCubit extends Cubit<Locale> {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('ml'),
-    Locale('hi'),
   ];
 
   static Locale _readInitial(SecureLocalStorage storage) {
